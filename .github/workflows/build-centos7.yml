@@ -63,6 +63,10 @@ jobs:
               LDFLAGS="-Wl,-rpath,/usr/local/lib -Wl,-rpath,/usr/local/ssl/lib"
             make -j$(nproc)
             make altinstall
+            # altinstall installs only python3.12; scripts/build/linux.sh
+            # expects a bare `python3` on PATH (CentOS 7 ships none).
+            ln -sf /usr/local/bin/python3.12 /usr/local/bin/python3
+            python3 --version
             cd /workspace
             rm -rf /tmp/Python-${PY_VER} /tmp/Python-${PY_VER}.tgz
 

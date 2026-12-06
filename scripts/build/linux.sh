@@ -21,6 +21,11 @@ echo "Zcode Gateway - linux build"
 
 [[ "$(uname -s)" == "Linux" ]] || { echo "linux.sh must run on Linux" >&2; exit 1; }
 
+# Some distros (CentOS 7 + a from-source `make altinstall` Python) ship no
+# bare `python3`; fall back to the versioned interpreter.
+PYTHON3="$(command -v python3 || command -v python3.12 || true)"
+[[ -n "$PYTHON3" ]] || { echo "neither python3 nor python3.12 found on PATH" >&2; exit 1; }
+
 if [[ "${1:-}" == "--clean" ]]; then
     rm -rf .local/build .local/dist
 fi
@@ -49,7 +54,7 @@ MINT_BIN="$MINT_DIR/captcha-mint"
     echo "Missing executable Linux captcha-mint. Install Bun and rerun, or supply a native prebuilt at $MINT_BIN (not .exe)." >&2
     exit 1
 }
-python3 - "$MINT_BIN" "$(uname -m)" <<'PY'
+"$PYTHON3" - "$MINT_BIN" "$(uname -m)" <<'PY'
 from pathlib import Path
 import sys
 
@@ -67,7 +72,7 @@ PY
 # 2. python + deps (headless requirements: no webview/tkinter on this path)
 PY=".venv/bin/python"
 if [[ ! -x "$PY" ]]; then
-    python3 -m venv .venv
+    "$PYTHON3" -m venv .venv
     "$PY" -m pip install --upgrade pip
 fi
 "$PY" -c "import PyInstaller" 2>/dev/null || "$PY" -m pip install pyinstaller
