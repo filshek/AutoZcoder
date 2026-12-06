@@ -66,13 +66,10 @@ jobs:
             cd /workspace
             rm -rf /tmp/Python-${PY_VER} /tmp/Python-${PY_VER}.tgz
 
-            # Verify SSL works before installing packages
-            /usr/local/bin/python3.12 -c "import ssl; print(ssl.OPENSSL_VERSION)"
-
-            # 3. Build ZcodeGateway
+            # 3. Install gateway dependencies & build ZcodeGateway
             /usr/local/bin/python3.12 -m venv .venv
             .venv/bin/python -m pip install --upgrade pip
-            .venv/bin/python -m pip install -r requirements/server.txt -r requirements/dev.txt -r generator/requirements.txt pyinstaller
+            .venv/bin/python -m pip install -r requirements/server.txt pyinstaller
             bash scripts/build/linux.sh
           '
 
