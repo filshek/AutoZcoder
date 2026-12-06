@@ -45,7 +45,7 @@ jobs:
             curl -fsSL "https://${PY_HOST}/ftp/python/${PY_VER}/Python-${PY_VER}.tgz" -o /tmp/Python-${PY_VER}.tgz
             tar -xzf /tmp/Python-${PY_VER}.tgz -C /tmp
             cd /tmp/Python-${PY_VER}
-            ./configure --enable-optimizations --enable-shared LDFLAGS="-Wl,-rpath,/usr/local/lib"
+            ./configure --enable-shared LDFLAGS="-Wl,-rpath,/usr/local/lib"
             make -j$(nproc)
             make altinstall
             cd /workspace
