@@ -36,24 +36,40 @@ jobs:
           gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-CentOS-7
           EOF
             yum clean all
-            yum install -y epel-release
-            yum install -y git curl gcc gcc-c++ make zlib-devel bzip2-devel \
-              openssl11 openssl11-devel ncurses-devel sqlite-devel readline-devel \
-              tk-devel libffi-devel xz-devel ca-certificates tar gzip
+            yum install -y git curl gcc gcc-c++ make perl-core zlib-devel bzip2-devel \
+              ncurses-devel sqlite-devel readline-devel tk-devel \
+              libffi-devel xz-devel ca-certificates tar gzip
 
+            # 1. Build OpenSSL 1.1.1w into /usr/local/ssl
+            OSSL_HOST="www.openssl.org"
+            OSSL_VER="1.1.1w"
+            curl -fsSL "https://${OSSL_HOST}/source/openssl-${OSSL_VER}.tar.gz" -o /tmp/openssl-${OSSL_VER}.tar.gz
+            tar -xzf /tmp/openssl-${OSSL_VER}.tar.gz -C /tmp
+            cd /tmp/openssl-${OSSL_VER}
+            ./config --prefix=/usr/local/ssl --openssldir=/usr/local/ssl shared zlib
+            make -j$(nproc)
+            make install_sw
+            echo "/usr/local/ssl/lib" > /etc/ld.so.conf.d/openssl-1.1.1.conf
+            ldconfig
+            rm -rf /tmp/openssl-${OSSL_VER} /tmp/openssl-${OSSL_VER}.tar.gz
+
+            # 2. Build Python 3.12.8 linked against OpenSSL 1.1.1w & glibc 2.17
             PY_HOST="www.python.org"
             PY_VER="3.12.8"
             curl -fsSL "https://${PY_HOST}/ftp/python/${PY_VER}/Python-${PY_VER}.tgz" -o /tmp/Python-${PY_VER}.tgz
             tar -xzf /tmp/Python-${PY_VER}.tgz -C /tmp
             cd /tmp/Python-${PY_VER}
-            ./configure --enable-shared \
-              CPPFLAGS="-I/usr/include/openssl11" \
-              LDFLAGS="-L/usr/lib64/openssl11 -Wl,-rpath,/usr/local/lib"
+            ./configure --enable-shared --with-openssl=/usr/local/ssl \
+              LDFLAGS="-Wl,-rpath,/usr/local/lib -Wl,-rpath,/usr/local/ssl/lib"
             make -j$(nproc)
             make altinstall
             cd /workspace
             rm -rf /tmp/Python-${PY_VER} /tmp/Python-${PY_VER}.tgz
 
+            # Verify SSL works before installing packages
+            /usr/local/bin/python3.12 -c "import ssl; print(ssl.OPENSSL_VERSION)"
+
+            # 3. Build ZcodeGateway
             /usr/local/bin/python3.12 -m venv .venv
             .venv/bin/python -m pip install --upgrade pip
             .venv/bin/python -m pip install -r requirements/server.txt -r requirements/dev.txt -r generator/requirements.txt pyinstaller
