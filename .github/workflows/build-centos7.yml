@@ -12,23 +12,24 @@ jobs:
     steps:
       - name: Configure CentOS 7 Vault repos & install build dependencies
         run: |
+          VAULT="vault.centos.org/7.9.2009"
           rm -f /etc/yum.repos.d/CentOS-*.repo
-          cat << 'EOF' > /etc/yum.repos.d/CentOS-Vault.repo
+          cat << EOF > /etc/yum.repos.d/CentOS-Vault.repo
           [base]
           name=CentOS-7 - Base
-          baseurl=http://centos.org
+          baseurl=http://${VAULT}/os/x86_64/
           gpgcheck=1
           gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-CentOS-7
 
           [updates]
           name=CentOS-7 - Updates
-          baseurl=http://centos.org
+          baseurl=http://${VAULT}/updates/x86_64/
           gpgcheck=1
           gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-CentOS-7
 
           [extras]
           name=CentOS-7 - Extras
-          baseurl=http://centos.org
+          baseurl=http://${VAULT}/extras/x86_64/
           gpgcheck=1
           gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-CentOS-7
           EOF
@@ -39,14 +40,16 @@ jobs:
 
       - name: Build Python 3.12 from source (linked against glibc 2.17)
         run: |
-          curl -fsSL https://python.org -o Python-3.12.8.tgz
-          tar -xzf Python-3.12.8.tgz
-          cd Python-3.12.8
+          PY_HOST="www.python.org"
+          PY_VER="3.12.8"
+          curl -fsSL "https://${PY_HOST}/ftp/python/${PY_VER}/Python-${PY_VER}.tgz" -o Python-${PY_VER}.tgz
+          tar -xzf Python-${PY_VER}.tgz
+          cd Python-${PY_VER}
           ./configure --enable-optimizations --enable-shared LDFLAGS="-Wl,-rpath,/usr/local/lib"
           make -j$(nproc)
           make altinstall
           cd ..
-          rm -rf Python-3.12.8 Python-3.12.8.tgz
+          rm -rf Python-${PY_VER} Python-${PY_VER}.tgz
 
       - name: Checkout repository
         uses: actions/checkout@v4
