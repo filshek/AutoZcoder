@@ -16,7 +16,9 @@ jobs:
         run: |
           sed -i 's/mirrorlist/#mirrorlist/g' /etc/yum.repos.d/CentOS-*
           sed -i 's|#baseurl=http://centos.org|baseurl=http://centos.org|g' /etc/yum.repos.d/CentOS-*
+          yum clean all
           yum install -y git curl gcc gcc-c++ make openssl-devel ca-certificates
+
 
       - name: Checkout repository
         uses: actions/checkout@v4
