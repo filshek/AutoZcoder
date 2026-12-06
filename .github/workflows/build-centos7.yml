@@ -36,7 +36,7 @@ jobs:
           gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-CentOS-7
           EOF
             yum clean all
-            yum install -y git curl gcc gcc-c++ make perl-core zlib-devel bzip2-devel \
+            yum install -y git curl unzip gcc gcc-c++ make perl-core zlib-devel bzip2-devel \
               ncurses-devel sqlite-devel readline-devel tk-devel \
               libffi-devel xz-devel ca-certificates tar gzip
 
@@ -66,7 +66,17 @@ jobs:
             cd /workspace
             rm -rf /tmp/Python-${PY_VER} /tmp/Python-${PY_VER}.tgz
 
-            # 3. Install gateway dependencies & build ZcodeGateway
+            # 3. Install Bun (baseline build compatible with CentOS 7 glibc 2.17)
+            BUN_HOST="github.com"
+            BUN_REPO="oven-sh/bun"
+            curl -fsSL "https://${BUN_HOST}/${BUN_REPO}/releases/latest/download/bun-linux-x64-baseline.zip" -o /tmp/bun.zip
+            unzip -q /tmp/bun.zip -d /tmp/bun-extract
+            mv /tmp/bun-extract/bun-linux-x64-baseline/bun /usr/local/bin/bun
+            chmod +x /usr/local/bin/bun
+            rm -rf /tmp/bun.zip /tmp/bun-extract
+            bun --version
+
+            # 4. Install gateway dependencies & build ZcodeGateway
             /usr/local/bin/python3.12 -m venv .venv
             .venv/bin/python -m pip install --upgrade pip
             .venv/bin/python -m pip install -r requirements/server.txt pyinstaller
