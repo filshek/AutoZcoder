@@ -2,8 +2,6 @@ name: Build for CentOS 7
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
 
 jobs:
   build-centos7:
@@ -18,25 +16,20 @@ jobs:
           sed -i 's|#baseurl=http://centos.org|baseurl=http://centos.org|g' /etc/yum.repos.d/CentOS-*
           yum clean all
           yum install -y git curl gcc gcc-c++ make openssl-devel ca-certificates
-      - name: Install test dependencies
-        run: |
-         .venv/bin/python -m pip install playwright
-         .venv/bin/python -m playwright install chromium
-
 
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # --- Uncomment the block matching your project's language ---
+      # --- UNCOMMENT ONE OPTION BELOW BASED ON YOUR REPO'S LANGUAGE ---
 
-      # OPTION A: If it's a Rust project (Cargo.toml)
+      # OPTION A: Rust (if your repo has Cargo.toml)
       # - name: Install Rust & Build
       #   run: |
       #     curl --proto '=https' --tlsv1.2 -sSf https://rustup.rs | sh -s -- -y
       #     source "$HOME/.cargo/env"
       #     cargo build --release
 
-      # OPTION B: If it's a Go project (go.mod)
+      # OPTION B: Go (if your repo has go.mod)
       # - name: Install Go & Build
       #   run: |
       #     curl -LO https://go.dev
