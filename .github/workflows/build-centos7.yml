@@ -18,6 +18,10 @@ jobs:
           sed -i 's|#baseurl=http://centos.org|baseurl=http://centos.org|g' /etc/yum.repos.d/CentOS-*
           yum clean all
           yum install -y git curl gcc gcc-c++ make openssl-devel ca-certificates
+      - name: Install test dependencies
+        run: |
+         .venv/bin/python -m pip install playwright
+         .venv/bin/python -m playwright install chromium
 
 
       - name: Checkout repository
