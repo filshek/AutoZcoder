@@ -1,0 +1,48 @@
+name: Build for CentOS 7
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-centos7:
+    runs-on: ubuntu-latest
+    container:
+      image: centos:7
+
+    steps:
+      - name: Fix CentOS 7 EOL yum repositories
+        run: |
+          sed -i 's/mirrorlist/#mirrorlist/g' /etc/yum.repos.d/CentOS-*
+          sed -i 's|#baseurl=http://centos.org|baseurl=http://centos.org|g' /etc/yum.repos.d/CentOS-*
+          yum install -y git curl gcc gcc-c++ make openssl-devel ca-certificates
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # --- Uncomment the block matching your project's language ---
+
+      # OPTION A: If it's a Rust project (Cargo.toml)
+      # - name: Install Rust & Build
+      #   run: |
+      #     curl --proto '=https' --tlsv1.2 -sSf https://rustup.rs | sh -s -- -y
+      #     source "$HOME/.cargo/env"
+      #     cargo build --release
+
+      # OPTION B: If it's a Go project (go.mod)
+      # - name: Install Go & Build
+      #   run: |
+      #     curl -LO https://go.dev
+      #     tar -C /usr/local -xzf go1.22.5.linux-amd64.tar.gz
+      #     export PATH=$PATH:/usr/local/go/bin
+      #     CGO_ENABLED=0 go build -o zcodegateway .
+
+      - name: Upload compiled binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: zcodegateway-centos7
+          path: |
+            target/release/zcodegateway
+            zcodegateway
+          if-no-files-found: warn
