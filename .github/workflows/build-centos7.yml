@@ -6,15 +6,17 @@ on:
 jobs:
   build-centos7:
     runs-on: ubuntu-latest
-    container:
-      image: centos:7
 
     steps:
-      - name: Configure CentOS 7 Vault repos & install build dependencies
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build ZcodeGateway inside CentOS 7 container
         run: |
-          VAULT="vault.centos.org/7.9.2009"
-          rm -f /etc/yum.repos.d/CentOS-*.repo
-          cat << EOF > /etc/yum.repos.d/CentOS-Vault.repo
+          docker run --rm -v "${{ github.workspace }}:/workspace" -w /workspace centos:7 bash -ec '
+            VAULT="vault.centos.org/7.9.2009"
+            rm -f /etc/yum.repos.d/CentOS-*.repo
+            cat << EOF > /etc/yum.repos.d/CentOS-Vault.repo
           [base]
           name=CentOS-7 - Base
           baseurl=http://${VAULT}/os/x86_64/
@@ -33,33 +35,27 @@ jobs:
           gpgcheck=1
           gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-CentOS-7
           EOF
-          yum clean all
-          yum install -y git curl gcc gcc-c++ make zlib-devel bzip2-devel \
-            openssl-devel ncurses-devel sqlite-devel readline-devel tk-devel \
-            libffi-devel xz-devel ca-certificates tar gzip
+            yum clean all
+            yum install -y git curl gcc gcc-c++ make zlib-devel bzip2-devel \
+              openssl-devel ncurses-devel sqlite-devel readline-devel tk-devel \
+              libffi-devel xz-devel ca-certificates tar gzip
 
-      - name: Build Python 3.12 from source (linked against glibc 2.17)
-        run: |
-          PY_HOST="www.python.org"
-          PY_VER="3.12.8"
-          curl -fsSL "https://${PY_HOST}/ftp/python/${PY_VER}/Python-${PY_VER}.tgz" -o Python-${PY_VER}.tgz
-          tar -xzf Python-${PY_VER}.tgz
-          cd Python-${PY_VER}
-          ./configure --enable-optimizations --enable-shared LDFLAGS="-Wl,-rpath,/usr/local/lib"
-          make -j$(nproc)
-          make altinstall
-          cd ..
-          rm -rf Python-${PY_VER} Python-${PY_VER}.tgz
+            PY_HOST="www.python.org"
+            PY_VER="3.12.8"
+            curl -fsSL "https://${PY_HOST}/ftp/python/${PY_VER}/Python-${PY_VER}.tgz" -o /tmp/Python-${PY_VER}.tgz
+            tar -xzf /tmp/Python-${PY_VER}.tgz -C /tmp
+            cd /tmp/Python-${PY_VER}
+            ./configure --enable-optimizations --enable-shared LDFLAGS="-Wl,-rpath,/usr/local/lib"
+            make -j$(nproc)
+            make altinstall
+            cd /workspace
+            rm -rf /tmp/Python-${PY_VER} /tmp/Python-${PY_VER}.tgz
 
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install Python dependencies & build ZcodeGateway
-        run: |
-          /usr/local/bin/python3.12 -m venv .venv
-          .venv/bin/python -m pip install --upgrade pip
-          .venv/bin/python -m pip install -r requirements/server.txt -r requirements/dev.txt -r generator/requirements.txt pyinstaller
-          bash scripts/build/linux.sh
+            /usr/local/bin/python3.12 -m venv .venv
+            .venv/bin/python -m pip install --upgrade pip
+            .venv/bin/python -m pip install -r requirements/server.txt -r requirements/dev.txt -r generator/requirements.txt pyinstaller
+            bash scripts/build/linux.sh
+          '
 
       - name: Upload CentOS 7 binary artifact
         uses: actions/upload-artifact@v4
