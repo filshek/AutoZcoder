@@ -36,16 +36,19 @@ jobs:
           gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-CentOS-7
           EOF
             yum clean all
+            yum install -y epel-release
             yum install -y git curl gcc gcc-c++ make zlib-devel bzip2-devel \
-              openssl-devel ncurses-devel sqlite-devel readline-devel tk-devel \
-              libffi-devel xz-devel ca-certificates tar gzip
+              openssl11 openssl11-devel ncurses-devel sqlite-devel readline-devel \
+              tk-devel libffi-devel xz-devel ca-certificates tar gzip
 
             PY_HOST="www.python.org"
             PY_VER="3.12.8"
             curl -fsSL "https://${PY_HOST}/ftp/python/${PY_VER}/Python-${PY_VER}.tgz" -o /tmp/Python-${PY_VER}.tgz
             tar -xzf /tmp/Python-${PY_VER}.tgz -C /tmp
             cd /tmp/Python-${PY_VER}
-            ./configure --enable-shared LDFLAGS="-Wl,-rpath,/usr/local/lib"
+            ./configure --enable-shared \
+              CPPFLAGS="-I/usr/include/openssl11" \
+              LDFLAGS="-L/usr/lib64/openssl11 -Wl,-rpath,/usr/local/lib"
             make -j$(nproc)
             make altinstall
             cd /workspace
