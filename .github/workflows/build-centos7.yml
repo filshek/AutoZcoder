@@ -1,4 +1,4 @@
-name: Build for CentOS 7
+name: Build ZcodeGateway for CentOS 7
 
 on:
   workflow_dispatch:
@@ -10,38 +10,38 @@ jobs:
       image: centos:7
 
     steps:
-      - name: Fix CentOS 7 EOL yum repositories
+      - name: Fix CentOS 7 EOL repos & install build dependencies
         run: |
           sed -i 's/mirrorlist/#mirrorlist/g' /etc/yum.repos.d/CentOS-*
           sed -i 's|#baseurl=http://centos.org|baseurl=http://centos.org|g' /etc/yum.repos.d/CentOS-*
           yum clean all
-          yum install -y git curl gcc gcc-c++ make openssl-devel ca-certificates
+          yum install -y git curl gcc gcc-c++ make zlib-devel bzip2-devel \
+            openssl-devel ncurses-devel sqlite-devel readline-devel tk-devel \
+            libffi-devel xz-devel ca-certificates tar gzip
+
+      - name: Build Python 3.12 from source (linked against glibc 2.17)
+        run: |
+          curl -fsSL https://python.org -o Python-3.12.8.tgz
+          tar -xzf Python-3.12.8.tgz
+          cd Python-3.12.8
+          ./configure --enable-optimizations --enable-shared LDFLAGS="-Wl,-rpath,/usr/local/lib"
+          make -j$(nproc)
+          make altinstall
+          cd ..
+          rm -rf Python-3.12.8 Python-3.12.8.tgz
 
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # --- UNCOMMENT ONE OPTION BELOW BASED ON YOUR REPO'S LANGUAGE ---
+      - name: Install Python dependencies & build ZcodeGateway
+        run: |
+          /usr/local/bin/python3.12 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements/server.txt -r requirements/dev.txt -r generator/requirements.txt pyinstaller
+          bash scripts/build/linux.sh
 
-      # OPTION A: Rust (if your repo has Cargo.toml)
-      # - name: Install Rust & Build
-      #   run: |
-      #     curl --proto '=https' --tlsv1.2 -sSf https://rustup.rs | sh -s -- -y
-      #     source "$HOME/.cargo/env"
-      #     cargo build --release
-
-      # OPTION B: Go (if your repo has go.mod)
-      # - name: Install Go & Build
-      #   run: |
-      #     curl -LO https://go.dev
-      #     tar -C /usr/local -xzf go1.22.5.linux-amd64.tar.gz
-      #     export PATH=$PATH:/usr/local/go/bin
-      #     CGO_ENABLED=0 go build -o zcodegateway .
-
-      - name: Upload compiled binary
+      - name: Upload CentOS 7 binary artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zcodegateway-centos7
-          path: |
-            target/release/zcodegateway
-            zcodegateway
-          if-no-files-found: warn
+          name: ZcodeGateway-centos7
+          path: .local/dist/ZcodeGateway
